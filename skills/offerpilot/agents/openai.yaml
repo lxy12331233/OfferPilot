@@ -1,0 +1,4 @@
+interface:
+  display_name: "OfferPilot · 求职助手"
+  short_description: "在 BOSS 直聘筛选实习和全职岗位，跳过已聊职位，按经历起草专属招呼"
+  default_prompt: "用 $offerpilot 根据我的简历在 BOSS 直聘筛选岗位，跳过已沟通对象，先给我看定制招呼。"
