@@ -3,7 +3,24 @@ import argparse
 import json
 from pathlib import Path
 
-DEFAULT = dict(role=35, fit=30, city=15, pay=10, industry=5, size=5)
+DEFAULT = dict(fit=35, skills=20, work=20, role=10, city=5, pay=5, industry=5, size=0)
+LEGACY = set(DEFAULT) - {"skills", "work"}
+
+
+def assess(items):
+    """One unique requirement per row. Evidence must be supplied by the reviewer."""
+    if not isinstance(items, list) or not items:
+        raise ValueError("缺少证据对照行")
+    seen, score = set(), 0
+    for row in items:
+        requirement, grade, proof = row
+        name = texts([requirement])[0].strip().casefold()
+        if name in seen or grade not in ("直接", "迁移", "缺口"):
+            raise ValueError("请去掉重复要求并核实证据等级")
+        seen.add(name)
+        texts([proof])
+        score += {"直接": 1, "迁移": .5, "缺口": 0}[grade]
+    return score / len(items)
 CATEGORIES = ("role", "city", "industry", "size")
 
 
@@ -22,8 +39,10 @@ def number(x):
 def rank(data):
     prefs = data["preferences"]
     weights = prefs.get("weights", DEFAULT)
+    if set(weights) == LEGACY:
+        weights = dict(weights, skills=20, work=20)
     if set(weights) != set(DEFAULT) or not sum(number(v) for v in weights.values()):
-        raise ValueError("Provide six nonnegative weights with a positive total")
+        raise ValueError("Provide eight nonnegative weights with a positive total")
     for key in CATEGORIES:
         texts(prefs.get(key, []))
     target = number(prefs.get("pay", 0))
@@ -31,9 +50,9 @@ def rank(data):
     result, seen = [], set()
     for job in data["jobs"]:
         ident = texts([job["job"]])[0]
-        if ident in seen:
+        if ident.strip().casefold() in seen:
             raise ValueError("Duplicate job ID")
-        seen.add(ident)
+        seen.add(ident.strip().casefold())
         checks = job["checks"]
         if set(checks) != {"met", "failed", "unknown"}:
             raise ValueError("Incomplete checks")
@@ -53,22 +72,37 @@ def rank(data):
         if failed or unknown:
             row.update(tier="跳过" if failed else "待确认")
             continue
-        hits, gaps = texts(job["hits"]), texts(job["gaps"])
-        if not hits and not gaps:
-            row.update(tier="待确认", unknown=["缺少职责对照"])
-            continue
-        fit = len(hits) / (len(hits) + len(gaps))
-        tier = "保底" if fit >= .85 else "匹配" if fit >= .60 else "冲刺"
-        factors = {"fit": fit}
         missing = []
+        evidence = job.get("evidence")
+        if evidence is not None:
+            if set(evidence) != {"fit", "skills", "work"}:
+                raise ValueError("须逐项提供职责、技能、项目证据")
+            factors = {k: assess(v) for k, v in evidence.items()}
+            hits = [r[0] for r in evidence["fit"] if r[1] != "缺口"]
+            gaps = [r[0] for r in evidence["fit"] if r[1] == "缺口"]
+            row["evidence"] = evidence
+        else:
+            hits, gaps = texts(job["hits"]), texts(job["gaps"])
+            if not hits and not gaps:
+                row.update(tier="待确认", unknown=["缺少职责对照"])
+                continue
+            factors = dict(fit=len(hits)/(len(hits)+len(gaps)), skills=0, work=0)
+            missing.extend(["skills", "work"])
+        fit = factors["fit"]
+        cap = 39 if not fit else 59 if fit < .6 or not factors["work"] or not factors["skills"] else 100
+        tier = "低相关" if not fit else "冲刺" if cap < 100 else "匹配"
+        if cap == 100 and min(factors.values()) >= .85:
+            tier = "高度匹配"
         for key in CATEGORIES:
             choices = prefs.get(key, [])
-            if not choices:
+            if not choices or not weights[key]:
                 continue
             value = job.get(key)
             if not value:
                 missing.append(key)
-            factors[key] = 1 - choices.index(value)/len(choices) if value in choices else 0
+            factors[key] = 0
+            if value in choices:
+                factors[key] = 1 if key in prefs.get("equal", []) else 1 - choices.index(value)/len(choices)
         if target:
             if pay is None:
                 missing.append("pay")
@@ -77,7 +111,9 @@ def rank(data):
         if total == 0:
             raise ValueError("No active weight for specified preferences")
         parts = {k: 100*v*weights[k]/total for k, v in factors.items()}
-        row.update(tier=tier, score=round(sum(parts.values()), 1), hits=hits, gaps=gaps,
+        raw = round(sum(parts.values()), 1)
+        row.update(tier=tier, score=min(raw, cap), raw=raw, cap=cap,
+                   eligible=bool(fit and evidence), hits=hits, gaps=gaps,
                    points={k: round(v, 1) for k, v in parts.items()}, missing=missing)
     return sorted(result, key=lambda r: -r.get("score", -1))
 

@@ -1,7 +1,7 @@
 import json
 import unittest
 from pathlib import Path
-from skills.offerpilot.scripts.rank import rank
+from skills.offerpilot.scripts.rank import rank, DEFAULT
 
 
 class Ranking(unittest.TestCase):
@@ -13,10 +13,11 @@ class Ranking(unittest.TestCase):
 
     def test_tiers(self):
         rows = rank(self.data)
-        self.assertEqual([r["tier"] for r in rows], ["匹配","保底","冲刺","跳过","待确认"])
-        self.assertEqual(rows[0]["score"], 86)
+        self.assertEqual([r["tier"] for r in rows], ["高度匹配","匹配","冲刺","跳过","待确认"])
+        self.assertEqual(rows[1]["score"], 84.9)
 
     def test_pay(self):
+        self.p["weights"] = dict(DEFAULT)
         self.p["weights"].update(pay=50, role=10, fit=15)
         rows = rank(self.data)
         self.assertEqual(rows[0]["job"], "模拟乙")
@@ -37,7 +38,7 @@ class Ranking(unittest.TestCase):
         self.assertNotIn("score", next(r for r in rank(self.data) if r["job"]=="模拟甲"))
 
     def test_weights(self):
-        self.p["weights"]["pay"] = -1
+        self.p["weights"] = dict(DEFAULT,pay=-1)
         with self.assertRaises(ValueError):
             rank(self.data)
 
@@ -46,7 +47,7 @@ class Ranking(unittest.TestCase):
         self.assertEqual(rank(self.data)[0]["score"],100)
 
     def test_thresholds(self):
-        self.a.update(hits=["a","b","c"], gaps=["d","e"])
+        self.a["evidence"]["fit"] = [[k,"直接" if i<3 else "缺口","示例"] for i,k in enumerate("abcde")]
         self.assertEqual(next(r for r in rank(self.data) if r["job"]=="模拟甲")["tier"],"匹配")
 
     def test_duplicate(self):
