@@ -1,0 +1,13 @@
+{
+  "mode": "标准", "target": 2,
+  "cards": [
+    {"job":"demo:01","title":"AI 产品","fit":"强"},
+    {"job":"demo:02","title":"智能体运营","fit":"强"},
+    {"job":"demo:03","title":"应用产品","fit":"相关"},
+    {"job":"demo:04","title":"项目助理","fit":"未知"},
+    {"job":"demo:05","title":"AI 产品","fit":"强","contacted":true},
+    {"job":"demo:06","title":"产品经理","fit":"相关","exclude":"仅全职，本轮只找实习"},
+    {"job":"demo:01","title":"AI 产品","fit":"强"},
+    {"job":"demo:07","title":"产品运营","fit":"相关","exclude":"城市超出范围"}
+  ]
+}
