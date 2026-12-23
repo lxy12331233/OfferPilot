@@ -90,6 +90,18 @@ def draft(data):
     if pending:
         result["状态"] = "待确认搜索范围"
         result["问卷"]["求职方向"] = pending
+    # Keep the full questionnaire for compatibility, never present it as one form.
+    location = [] if "城市" in facts or "城市" in skipped else ["城市"]
+    basic = pending + location
+    if basic:
+        ask = basic
+    elif conflicts:
+        ask = list(conflicts)
+    elif not any(k in facts or k in skipped for k in ("岗位", "教育背景", "项目分工", "技能")):
+        ask = ["简历或一件做过的事（可跳过）"]
+    else:
+        ask = questions.get("时间安排", [])
+    result["本轮只问"] = ask[:3]
     return result
 
 

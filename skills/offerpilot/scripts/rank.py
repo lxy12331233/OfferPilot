@@ -59,6 +59,12 @@ def rank(data):
         met, failed, unknown = (texts(checks[k])[:] for k in ("met", "failed", "unknown"))
         if not (met or failed or unknown):
             unknown.append("未核对硬性条件")
+        # Compare the list extracted from the JD against explicitly checked facts.
+        for requirement in texts(job.get("required", [])):
+            if requirement not in met + failed + unknown:
+                unknown.append(requirement)
+        if job.get("identity_pending"):
+            unknown.append("招聘人身份待核实")
         pay = job.get("pay")
         if pay is not None:
             number(pay)
@@ -67,7 +73,7 @@ def rank(data):
                 unknown.append("日薪下限待确认")
             elif pay < floor:
                 failed.append("报价下限低于最低日薪")
-        row = dict(job=ident, met=met, failed=failed, unknown=unknown)
+        row = dict(job=ident, eligible=False, met=met, failed=failed, unknown=unknown)
         result.append(row)
         if failed or unknown:
             row.update(tier="跳过" if failed else "待确认")
@@ -118,9 +124,24 @@ def rank(data):
     return sorted(result, key=lambda r: -r.get("score", -1))
 
 
+def shortlist(rows, target):
+    if type(target) is not int or target < 1:
+        raise ValueError("需提供正整数目标")
+    accepted = [r for r in rows if r["eligible"]]
+    selected = accepted[:target]
+    return {"推荐": [dict(job=r["job"], tier=r["tier"], score=r["score"]) for r in selected],
+            "待确认": [r["job"] for r in rows if r["tier"] == "待确认"],
+            "缺口": target-len(selected), "候补": [r["job"] for r in accepted[target:]]}
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("file", type=Path)
+    parser.add_argument("--target", type=int)
     args = parser.parse_args()
-    print(json.dumps(rank(json.loads(args.file.read_text(encoding="utf-8-sig"))),
-                     ensure_ascii=False, indent=2))
+    data = json.loads(args.file.read_text(encoding="utf-8-sig"))
+    if args.target is not None and any("required" not in j for j in data["jobs"]):
+        parser.error("生成推荐前请从每个岗位原文提取 required；无硬要求时填空数组")
+    rows = rank(data)
+    result = rows if args.target is None else {"汇总":shortlist(rows,args.target), "明细":rows}
+    print(json.dumps(result, ensure_ascii=False, indent=2))

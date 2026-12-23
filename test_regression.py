@@ -69,7 +69,11 @@ class Regression(unittest.TestCase):
         self.assertFalse(audit(self.drafts)["warnings"])
         a,b = self.drafts["drafts"]
         b.update(body=a["body"],verified=False)
-        self.assertEqual(len(audit(self.drafts)["warnings"]),4)
+        warnings = audit(self.drafts)["warnings"]
+        self.assertEqual({r[1] for r in warnings if r[0]==b["job"]},
+                         {"原文关键事实缺失或改变", "招聘人或历史待核实",
+                          "正文缺少岗位任务关键词", "核对证据或改写"})
+        self.assertTrue(any("正文近似" in w for w in warnings))
 
     def test_project_overuse(self):
         self.drafts["drafts"] = [dict(self.drafts["drafts"][0],job=str(i)) for i in range(5)]
