@@ -9,10 +9,10 @@ import json
 from pathlib import Path
 
 try:
-    from .boss_adapter import dedupe_cards, load_detail_snapshot, load_dom_snapshot, parse_dom_snapshot
+    from .boss_adapter import dedupe_cards, load_detail_snapshot, load_dom_snapshot, parse_dom_snapshot, validate_detail
     from .settings import OfferPilotSettings, check_send_preconditions
 except ImportError:  # direct execution from the scripts directory
-    from boss_adapter import dedupe_cards, load_detail_snapshot, load_dom_snapshot, parse_dom_snapshot
+    from boss_adapter import dedupe_cards, load_detail_snapshot, load_dom_snapshot, parse_dom_snapshot, validate_detail
     from settings import OfferPilotSettings, check_send_preconditions
 
 
@@ -43,12 +43,23 @@ def evaluate_send(settings, jobs):
     return {"ready": ready, "blocked": blocked}
 
 
+def review_jobs(jobs):
+    result = []
+    for job in jobs:
+        issues = [job["load_failed"]] if job.get("load_failed") else validate_detail(job)
+        result.append({"job_id": job.get("job_id", ""),
+                       "label": " · ".join(part for part in (job.get("company"), job.get("title")) if part),
+                       "issues": issues})
+    return result
+
+
 def load_flow(cards_path, detail_paths, settings_path=None):
     cards_html = Path(cards_path).read_text(encoding="utf-8")
     scanned_cards = parse_dom_snapshot(cards_html, dedupe=False)
     cards = dedupe_cards(scanned_cards)
     details = [load_detail_snapshot(Path(path)) for path in detail_paths]
     result = join_cards_and_details(cards, details, scanned_cards=len(scanned_cards))
+    result["job_review"] = review_jobs(result["jobs"])
     settings = OfferPilotSettings.from_dict(
         json.loads(Path(settings_path).read_text(encoding="utf-8")) if settings_path else {}
     )
@@ -70,6 +81,11 @@ def render_text(result):
         f"扫描 {result['scanned_cards']} 张卡片，排重后 {result['deduped_cards']} 张，打开 {result['opened_details']} 个详情。",
         "发送前检查：",
     ]
+    for item in result.get("job_review", []):
+        if item["issues"]:
+            lines.append(f"- {item['label'] or item['job_id']}：" + "、".join(item["issues"]))
+        else:
+            lines.append(f"- {item['label'] or item['job_id']}：详情字段已读取")
     ready = result["send_review"].get("ready", [])
     blocked = result["send_review"].get("blocked", [])
     if ready:

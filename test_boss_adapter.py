@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 from skills.offerpilot.scripts.boss_adapter import (
     normalize_card, dedupe_cards, load_dom_snapshot, load_detail_snapshot,
-    scan_page, open_details,
+    scan_page, open_details, validate_detail,
 )
 
 
@@ -74,6 +74,18 @@ class AdapterTest(unittest.TestCase):
         result = open_details(_PageWithFailedDetail(), [{"job_id": "boss:fixture-001", "url": "https://example.invalid/job"}])
         self.assertEqual(len(result), 1)
         self.assertIn("load_failed", result[0])
+
+    def test_detail_contract_reports_unknown_identity_and_history(self):
+        issues = validate_detail({
+            "job_id": "boss:fixture-003", "required": [],
+            "responsibilities": [], "skills": [], "duration": "3个月",
+            "raw_text": "虚构岗位", "person_id": "",
+            "history": None, "continued": None,
+            "auto_greeting_confirmed": None,
+        })
+        self.assertIn("招聘人身份待核对", issues)
+        self.assertIn("历史沟通状态待核对", issues)
+        self.assertIn("自动招呼状态待核对", issues)
 
 if __name__ == "__main__":
     unittest.main()

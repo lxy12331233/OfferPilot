@@ -27,6 +27,7 @@ class OfflineFlowTest(unittest.TestCase):
         self.assertIn("扫描 3 张卡片", text)
         self.assertIn("发送前检查", text)
         self.assertIn("暂停 boss:fixture-001", text)
+        self.assertIn("虚构科技 · AI 产品实习生", text)
 
 
 if __name__ == "__main__":

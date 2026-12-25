@@ -6,6 +6,7 @@ from urllib.parse import urljoin
 
 BOSS_HOME = "https://www.zhipin.com/web/geek/jobs"
 CARD_SELECTORS = ("li.job-card-wrapper", "div.job-card-wrapper", "div.job-card-box", "a.job-card-left")
+DETAIL_FIELDS = ("required", "responsibilities", "skills", "duration", "raw_text")
 
 
 class _SnapshotParser(HTMLParser):
@@ -116,6 +117,29 @@ def parse_detail_snapshot(html, card=None):
 
 def load_detail_snapshot(path, card=None):
     return parse_detail_snapshot(path.read_text(encoding="utf-8"), card=card)
+
+
+def validate_detail(detail):
+    """Return plain-language contract issues without guessing missing values."""
+    issues = []
+    if not isinstance(detail, dict) or not detail.get("job_id"):
+        issues.append("缺少稳定岗位编号")
+        return issues
+    for field in DETAIL_FIELDS:
+        if field not in detail:
+            issues.append(f"缺少详情字段 {field}")
+    for field in ("required", "responsibilities", "skills"):
+        if field in detail and not isinstance(detail[field], list):
+            issues.append(f"详情字段 {field} 格式不正确")
+    if not detail.get("duration"):
+        issues.append("实习时长未确认")
+    if not detail.get("person_id"):
+        issues.append("招聘人身份待核对")
+    if detail.get("history") is None or detail.get("continued") is None:
+        issues.append("历史沟通状态待核对")
+    if detail.get("auto_greeting_confirmed") is not True:
+        issues.append("自动招呼状态待核对")
+    return issues
 
 
 def extract_detail_page(page, card):
