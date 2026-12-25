@@ -44,6 +44,25 @@ def report(rows, events, variants):
     return "\n".join(out + [line(row) for row in details])
 
 
+def summary(rows, events):
+    """Return a short Chinese brief for a user who does not need the table."""
+    sent_rows = [(job, facts) for job, _, state in rows
+                 if state in SENT for facts in [events[job]]]
+    total = len(sent_rows)
+    checked = sum("已核查" in facts for _, facts in sent_rows)
+    read = sum("已读" in facts for _, facts in sent_rows)
+    replied = sum("回复" in facts for _, facts in sent_rows)
+    resumes = sum("索取简历" in facts for _, facts in sent_rows)
+    stages = defaultdict(int)
+    for _, facts in sent_rows:
+        stages[next((stage for stage in reversed(STAGES) if stage in facts), "已联系")] += 1
+    stage_text = "、".join(f"{name}{count}个" for name, count in stages.items()) or "暂无"
+    pending = total - checked
+    return (f"已联系 {total} 个岗位，已核查 {checked} 个。"
+            f"已读 {read} 个，回复 {replied} 个，索取简历 {resumes} 个。"
+            f"待核查 {pending} 个。当前阶段：{stage_text}。")
+
+
 def run(path, action="report", job="", value="", day=None):
     db = sqlite3.connect(Path(path).resolve().as_uri() + "?mode=rw", uri=True)
     try:
@@ -52,7 +71,7 @@ def run(path, action="report", job="", value="", day=None):
             rows = db.execute("SELECT job,label,state FROM contacts ORDER BY rowid").fetchall()
             db.execute("CREATE TABLE IF NOT EXISTS followup(job TEXT,event TEXT,day TEXT,PRIMARY KEY(job,event))")
             db.execute("CREATE TABLE IF NOT EXISTS variants(job TEXT PRIMARY KEY,name TEXT)")
-            if action != "report":
+            if action not in ("report", "summary"):
                 job = job.strip().casefold()
                 state = {j:s for j,_,s in rows}.get(job)
                 if state not in SENT:
@@ -75,6 +94,8 @@ def run(path, action="report", job="", value="", day=None):
             events = defaultdict(dict)
             for key, event, stamp in db.execute("SELECT job,event,day FROM followup"):
                 events[key][event] = stamp
+            if action == "summary":
+                return summary(rows, events)
             return report(rows, events, dict(db.execute("SELECT job,name FROM variants")))
     finally:
         db.close()
@@ -85,6 +106,7 @@ if __name__ == "__main__":
     parser.add_argument("path", type=Path)
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("report")
+    sub.add_parser("summary")
     for verb in ("add", "undo", "group"):
         cmd = sub.add_parser(verb)
         cmd.add_argument("job")

@@ -49,3 +49,13 @@ class ProgressTest(unittest.TestCase):
         empty = self.db.with_name("empty.db")
         track.run(empty, "list")
         self.assertIn("|合计|0|0|—|", progress.run(empty))
+
+    def test_summary_is_short_and_actionable(self):
+        progress.run(self.db, "add", "b", "已核查")
+        progress.run(self.db, "add", "b", "已读")
+        progress.run(self.db, "add", "b", "回复")
+        result = progress.run(self.db, "summary")
+        self.assertIn("已联系 2 个岗位", result)
+        self.assertIn("已读 1 个", result)
+        self.assertIn("回复 1 个", result)
+        self.assertIn("待核查 1 个", result)

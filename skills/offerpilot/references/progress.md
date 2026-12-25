@@ -5,6 +5,7 @@
 从技能目录执行，DB 和 JOB 分别换成同一份本地数据库路径与台账中的岗位编号。每次写入也会返回最新 Markdown 报表，可直接在对话展示。只在用户希望保留报表时写入私人目录。
 
     python -X utf8 scripts/progress.py DB report
+    python -X utf8 scripts/progress.py DB summary
     python -X utf8 scripts/progress.py DB group JOB 项目开头
     python -X utf8 scripts/progress.py DB add JOB 回复
     python -X utf8 scripts/progress.py DB add JOB 索取简历 --day 2025-06-12
