@@ -58,9 +58,19 @@ def summary(rows, events):
         stages[next((stage for stage in reversed(STAGES) if stage in facts), "已联系")] += 1
     stage_text = "、".join(f"{name}{count}个" for name, count in stages.items()) or "暂无"
     pending = total - checked
+    if not total:
+        next_step = "先完成一批岗位核验，再决定是否建立发送批次"
+    elif pending:
+        next_step = "先核对还没有完成状态检查的岗位"
+    elif replied:
+        next_step = "优先整理已回复岗位的下一步"
+    elif read:
+        next_step = "查看已读未回复岗位，决定是否需要人工跟进"
+    else:
+        next_step = "等待或补录平台可见状态，不自动发送跟进消息"
     return (f"已联系 {total} 个岗位，已核查 {checked} 个。"
             f"已读 {read} 个，回复 {replied} 个，索取简历 {resumes} 个。"
-            f"待核查 {pending} 个。当前阶段：{stage_text}。")
+            f"待核查 {pending} 个。当前阶段：{stage_text}。下一步：{next_step}。")
 
 
 def run(path, action="report", job="", value="", day=None):
