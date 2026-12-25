@@ -7,6 +7,8 @@ from urllib.parse import urljoin
 BOSS_HOME = "https://www.zhipin.com/web/geek/jobs"
 CARD_SELECTORS = ("li.job-card-wrapper", "div.job-card-wrapper", "div.job-card-box", "a.job-card-left")
 DETAIL_FIELDS = ("required", "responsibilities", "skills", "duration", "raw_text")
+CARD_FIELDS = ("job_id", "company", "title", "city", "salary", "attendance", "status", "person_hint", "url")
+CARD_STATUSES = {"new", "continued", "contacted", "closed", "unknown"}
 
 
 class _SnapshotParser(HTMLParser):
@@ -188,6 +190,16 @@ def dedupe_cards(cards):
             seen.add(key)
             result.append(card)
     return result
+
+
+def validate_card(card):
+    """Return contract issues for one visible list card."""
+    if not isinstance(card, dict):
+        return ["岗位卡片格式不正确"]
+    issues = [f"缺少列表字段 {field}" for field in CARD_FIELDS if not card.get(field)]
+    if card.get("status") and card["status"] not in CARD_STATUSES:
+        issues.append("岗位状态不在协议范围内")
+    return issues
 
 def scan_page(page, limit=50):
     current_url = page.url or ""

@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 from skills.offerpilot.scripts.boss_adapter import (
     normalize_card, dedupe_cards, load_dom_snapshot, load_detail_snapshot,
-    scan_page, open_details, validate_detail,
+    scan_page, open_details, validate_card, validate_detail, extract_detail_page,
 )
 
 
@@ -35,6 +35,71 @@ class _Context:
 
 class _PageWithFailedDetail:
     context = _Context()
+
+
+class _LiveDetailLocator:
+    def __init__(self, attrs, text=""):
+        self.attrs = attrs
+        self.text = text
+    def count(self):
+        return 1
+    def get_attribute(self, name):
+        return self.attrs.get(name)
+    def inner_text(self):
+        return self.text
+
+
+class _LiveDetailPage:
+    def __init__(self):
+        self.root = _LiveDetailLocator({
+            "data-job-id": "fixture-001",
+            "data-person-id": "boss:fixture-recruiter",
+            "data-person-name": "虚构招聘人",
+            "data-history": "false",
+            "data-continued": "false",
+            "data-auto-greeting-enabled": "true",
+            "data-auto-greeting-confirmed": "true",
+            "data-page-status": "ok",
+            "data-required": '["每周到岗 5 天"]',
+            "data-responsibilities": '["整理反馈"]',
+            "data-skills": '["Excel"]',
+            "data-duration": "6个月",
+        })
+    def locator(self, selector):
+        return self.root if selector == "[data-offerpilot-detail]" else _Locator("页面正文")
+
+
+class _CardNode:
+    def __init__(self, title, href):
+        self.title, self.href = title, href
+    def get_attribute(self, name):
+        return self.href if name == "href" else None
+    def inner_text(self):
+        return self.title
+
+
+class _ListLocator:
+    def __init__(self, nodes):
+        self.nodes = nodes
+    def count(self):
+        return len(self.nodes)
+    def inner_text(self):
+        return " ".join(node.inner_text() for node in self.nodes)
+    def nth(self, index):
+        return self.nodes[index]
+
+
+class _ListPage:
+    url = "https://www.zhipin.com/web/geek/jobs"
+    def __init__(self):
+        self.cards = _ListLocator([
+            _CardNode("虚构科技 AI 产品实习生", "/job_detail/fixture-001"),
+            _CardNode("示例公司 运营实习生", "/job_detail/fixture-002"),
+        ])
+    def locator(self, selector):
+        if selector == "li.job-card-wrapper":
+            return self.cards
+        return _ListLocator([])
 
 class AdapterTest(unittest.TestCase):
     def test_normalize(self):
@@ -86,6 +151,21 @@ class AdapterTest(unittest.TestCase):
         self.assertIn("招聘人身份待核对", issues)
         self.assertIn("历史沟通状态待核对", issues)
         self.assertIn("自动招呼状态待核对", issues)
+
+    def test_card_contract_rejects_unknown_status(self):
+        issues = validate_card({"job_id": "boss:1", "status": "sending"})
+        self.assertIn("岗位状态不在协议范围内", issues)
+
+    def test_live_detail_path_uses_same_contract_fields(self):
+        detail = extract_detail_page(_LiveDetailPage(), {"job_id": "boss:fixture-001", "company": "虚构科技"})
+        self.assertEqual(detail["required"], ["每周到岗 5 天"])
+        self.assertEqual(detail["person_id"], "boss:fixture-recruiter")
+        self.assertEqual(detail["duration"], "6个月")
+
+    def test_live_list_path_extracts_cards_without_opening_details(self):
+        cards = scan_page(_ListPage(), limit=10)
+        self.assertEqual([item["job_id"] for item in cards], ["boss:fixture-001", "boss:fixture-002"])
+        self.assertTrue(all(item["url"].startswith("https://www.zhipin.com/") for item in cards))
 
 if __name__ == "__main__":
     unittest.main()
