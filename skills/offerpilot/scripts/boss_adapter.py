@@ -51,6 +51,97 @@ def parse_dom_snapshot(html):
 def load_dom_snapshot(path):
     return parse_dom_snapshot(path.read_text(encoding="utf-8"))
 
+
+def _json_list(value):
+    if not value:
+        return []
+    try:
+        parsed = json.loads(value)
+    except (TypeError, json.JSONDecodeError):
+        return [clean(part) for part in value.split("|") if clean(part)]
+    if not isinstance(parsed, list):
+        return []
+    return [clean(item) for item in parsed if isinstance(item, str) and clean(item)]
+
+
+def _optional_bool(value):
+    value = clean(value).casefold()
+    if value == "true":
+        return True
+    if value == "false":
+        return False
+    return None
+
+
+class _DetailSnapshotParser(HTMLParser):
+    """Parse a recorded detail DOM with explicit, visible data attributes."""
+    def __init__(self):
+        super().__init__()
+        self.attrs = {}
+        self.text = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if attrs.get("data-job-id") and not self.attrs:
+            self.attrs = attrs
+
+    def handle_data(self, data):
+        self.text.append(data)
+
+
+def parse_detail_snapshot(html, card=None):
+    parser = _DetailSnapshotParser()
+    parser.feed(html)
+    attrs = parser.attrs
+    if not attrs.get("data-job-id"):
+        raise ValueError("detail snapshot is missing data-job-id")
+    detail = dict(card or {})
+    detail.update({
+        "job_id": normalize_card({"job_id": attrs["data-job-id"]})["job_id"],
+        "person_id": clean(attrs.get("data-person-id")),
+        "person_name": clean(attrs.get("data-person-name")),
+        "history": _optional_bool(attrs.get("data-history")),
+        "continued": _optional_bool(attrs.get("data-continued")),
+        "auto_greeting_enabled": _optional_bool(attrs.get("data-auto-greeting-enabled")),
+        "page_status": clean(attrs.get("data-page-status", "unknown")),
+        "required": _json_list(attrs.get("data-required")),
+        "responsibilities": _json_list(attrs.get("data-responsibilities")),
+        "skills": _json_list(attrs.get("data-skills")),
+        "duration": clean(attrs.get("data-duration")),
+        "raw_text": clean(" ".join(parser.text)),
+    })
+    detail["auto_greeting_confirmed"] = _optional_bool(attrs.get("data-auto-greeting-confirmed"))
+    return detail
+
+
+def load_detail_snapshot(path, card=None):
+    return parse_detail_snapshot(path.read_text(encoding="utf-8"), card=card)
+
+
+def extract_detail_page(page, card):
+    """Read the adapter's explicit detail attributes from a visible page."""
+    raw_text = clean(page.locator("body").inner_text())
+    root = page.locator("[data-offerpilot-detail]")
+    if not root.count():
+        return {**card, "raw_text": raw_text, "required": [],
+                "responsibilities": [], "skills": [], "duration": "",
+                "person_id": "", "person_name": "", "history": False,
+                "continued": None, "auto_greeting_enabled": None,
+                "auto_greeting_confirmed": None, "page_status": "unknown"}
+    attrs = {name: root.get_attribute(name) or "" for name in (
+        "data-job-id", "data-person-id", "data-person-name", "data-history",
+        "data-continued", "data-auto-greeting-enabled", "data-auto-greeting-confirmed",
+        "data-page-status", "data-required", "data-responsibilities", "data-skills",
+        "data-duration")}
+    detail = parse_detail_snapshot(
+        '<main data-job-id="{}" data-person-id="{}" data-person-name="{}" '
+        'data-history="{}" data-continued="{}" data-auto-greeting-enabled="{}" '
+        'data-auto-greeting-confirmed="{}" data-page-status="{}" data-required="{}" '
+        'data-responsibilities="{}" data-skills="{}" data-duration="{}"></main>'.format(
+            *[str(attrs[key]).replace('"', '&quot;') for key in attrs]), card=card)
+    detail["raw_text"] = raw_text
+    return detail
+
 def clean(value):
     return re.sub(r"\s+", " ", value or "").strip()
 
@@ -111,7 +202,7 @@ def open_details(page, cards, limit=10):
         try:
             detail.goto(card["url"], wait_until="domcontentloaded", timeout=20000)
             detail.wait_for_timeout(800)
-            details.append({**card, "raw_text": clean(detail.locator("body").inner_text()), "required": [], "responsibilities": [], "skills": []})
+            details.append(extract_detail_page(detail, card))
         except Exception as exc:
             details.append({**card, "load_failed": clean(str(exc))})
         finally:

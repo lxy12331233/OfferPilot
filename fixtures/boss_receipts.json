@@ -1,0 +1,50 @@
+[
+  {
+    "name": "blocked_auto_greeting",
+    "settings": {"permission_mode": "send", "auto_greeting_policy": "block", "platform_order": ["boss"]},
+    "observation": {
+      "page_status": "ok",
+      "history": false,
+      "continued": false,
+      "auto_greeting_enabled": true,
+      "auto_greeting_confirmed": false,
+      "risk": ["automatic_greeting"],
+      "verify": ["auto_greeting_state"]
+    },
+    "receipt": {
+      "status": "blocked",
+      "job_id": "boss:fixture-001",
+      "person_id": "boss:fixture-recruiter",
+      "message_hash": "fixture-blocked",
+      "observed_at": "2026-12-25T00:00:00Z",
+      "observed_before": {"page_status": "ok", "auto_greeting_enabled": true},
+      "observed_after": {"sent": false},
+      "risk": ["automatic_greeting"],
+      "verify": ["auto_greeting_state"]
+    }
+  },
+  {
+    "name": "sent_clean_fixture",
+    "settings": {"permission_mode": "send", "auto_greeting_policy": "default_plus_custom", "platform_order": ["boss"]},
+    "observation": {
+      "page_status": "ok",
+      "history": false,
+      "continued": false,
+      "auto_greeting_enabled": false,
+      "auto_greeting_confirmed": true,
+      "risk": [],
+      "verify": []
+    },
+    "receipt": {
+      "status": "sent",
+      "job_id": "boss:fixture-002",
+      "person_id": "boss:fixture-recruiter-2",
+      "message_hash": "fixture-sent",
+      "observed_at": "2026-12-25T00:01:00Z",
+      "observed_before": {"history": false, "auto_greeting_enabled": false},
+      "observed_after": {"message_visible": true},
+      "risk": [],
+      "verify": []
+    }
+  }
+]

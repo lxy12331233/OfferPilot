@@ -14,6 +14,8 @@ OfferPilot 把浏览器操作分成“读取”和“执行”两层。助手可
 
 根据 OfferPilot 生成的详情队列，依次打开岗位。每个详情返回 `required`、`responsibilities`、`skills`、`duration` 和 `raw_text`。`required` 必须逐字摘录硬性条件，无法确定时放入 `unknown`。
 
+适配器也应尽量返回 `person_id`、`person_name`、`history`、`continued`、`auto_greeting_enabled`、`auto_greeting_confirmed` 和 `page_status`。这些字段只能来自当前可见页面，无法确认时使用空值或 `null`，不能猜测。仓库中的 `fixtures/boss_job_detail.html` 展示了离线契约格式。
+
 每个岗位只能打开一次。页面加载失败记录 `load_failed`，不要自动重复点击。
 
 ## 发送阶段
@@ -21,6 +23,8 @@ OfferPilot 把浏览器操作分成“读取”和“执行”两层。助手可
 浏览器适配层只负责执行已经确认的批次。发送前重新核对岗位编号、招聘人、页面状态和完整话术。页面出现旧消息、身份不一致、验证码或自动问候时立即停止。
 
 执行结果必须包含 `status`、`job_id`、`person_id`、`message_hash` 和 `observed_at`。允许的状态有 `sent`、`default_only`、`blocked`、`failed` 和 `unknown`。
+
+回执可以增加 `observed_before`、`observed_after`、`risk` 和 `verify`。`fixtures/boss_receipts.json` 覆盖自动招呼状态未确认时的阻断，以及无风险虚构页面的正常回执。fixture 只验证本地字段和阻断逻辑，不代表真实平台状态。
 
 ## 助手回报
 
