@@ -6,6 +6,11 @@ import json
 import sqlite3
 from pathlib import Path
 
+try:
+    from .settings import OfferPilotSettings
+except ImportError:
+    from settings import OfferPilotSettings
+
 STATES = ("default_only", "previous", "unknown", "failed", "blocked", "sent", "delivered", "read")
 NEXT = {
     "reserved": STATES,
@@ -69,7 +74,7 @@ def batch_action(db, action, items, batch, numbers):
 
 
 def run(path, action, job=None, person=None, label=None, state=None,
-        items=None, batch=None, numbers=None, receipt=None):
+        items=None, batch=None, numbers=None, receipt=None, settings=None):
     db = sqlite3.connect(path, timeout=8)
     db.row_factory = sqlite3.Row
     try:
@@ -87,6 +92,12 @@ def run(path, action, job=None, person=None, label=None, state=None,
                 db.execute("DROP TABLE IF EXISTS review")
                 return {"status": "cancelled"}
             if action in ("preview", "approve", "claim"):
+                if settings is not None:
+                    current = settings if isinstance(settings, OfferPilotSettings) else OfferPilotSettings.from_dict(settings)
+                    if action == "approve" and current.permission_mode not in ("pending", "send"):
+                        raise ValueError("当前权限模式不能确认发送批次")
+                    if action == "claim" and current.permission_mode != "send":
+                        raise ValueError("当前权限模式不能领取发送批次")
                 result = batch_action(db, action, items, batch, numbers)
                 if action != "claim":
                     return result

@@ -116,6 +116,21 @@ class LedgerTest(unittest.TestCase):
         row = run(self.path, "list")[0]
         self.assertIn('message_visible', row['observed_after'])
 
+    def test_permission_mode_controls_batch_approval_and_claim(self):
+        from skills.offerpilot.scripts.settings import OfferPilotSettings
+        items = [dict(job="permission-job", person="permission-person", label="demo", message="hello")]
+        path = self.path.parent / "permission.db"
+        batch = run(path, "preview", items=items, settings=OfferPilotSettings(permission_mode="read_only"))["batch"]
+        with self.assertRaises(ValueError):
+            run(path, "approve", items=items, batch=batch, numbers=[1],
+                settings=OfferPilotSettings(permission_mode="read_only"))
+        batch = run(path, "preview", items=items, settings=OfferPilotSettings(permission_mode="pending"))["batch"]
+        run(path, "approve", items=items, batch=batch, numbers=[1],
+            settings=OfferPilotSettings(permission_mode="pending"))
+        with self.assertRaises(ValueError):
+            run(path, "claim", items=items, batch=batch, numbers=[1],
+                settings=OfferPilotSettings(permission_mode="pending"))
+
 
 if __name__ == "__main__":
     unittest.main()

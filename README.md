@@ -199,6 +199,7 @@ python -X utf8 skills/offerpilot/scripts/track.py PRIVATE_DB receipt PRIVATE_REC
 命令会同时保存发送前后观测、风险信号和待核验信号。状态不清楚时使用 `unknown`，不要凭感觉改成已发送。
 
 设置示例见 `fixtures/settings_send.example.json`。发送模式只是允许进入发送前复核，仍需要当前批次的人工确认和页面状态核对。
+权限模式也会限制批次操作。只读和草稿不能确认，待确认可以审核编号但不能领取，只有发送模式可以领取发送批次。
 
 ### 证据链视图
 
