@@ -144,6 +144,10 @@
 
 每条岗位还会显示详情是否完整，以及招聘人、历史沟通和自动招呼状态是否待核对。
 
+离线流程也可以接入虚构联系页回执，用来复核联系人、历史沟通和自动招呼状态：
+
+    python -X utf8 -B -m skills.offerpilot.scripts.offline_flow fixtures/boss_job_list.html fixtures/boss_job_detail.html --settings fixtures/settings_send.example.json --contacts fixtures/boss_contact_page.html
+
 
 ## 试用分级与自定义排序
 

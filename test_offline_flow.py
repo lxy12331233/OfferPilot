@@ -29,6 +29,21 @@ class OfflineFlowTest(unittest.TestCase):
         self.assertIn("暂停 boss:fixture-001", text)
         self.assertIn("虚构科技 · AI 产品实习生", text)
 
+    def test_contact_fixture_is_joined_before_send_review(self):
+        root = Path(__file__).parent
+        result = load_flow(
+            root / "fixtures" / "boss_job_list.html",
+            [root / "fixtures" / "boss_job_detail.html"],
+            root / "fixtures" / "settings_send.example.json",
+            [root / "fixtures" / "boss_contact_page.html"],
+        )
+        self.assertEqual(result["opened_contacts"], 1)
+        job = next(item for item in result["jobs"] if item["job_id"] == "boss:fixture-001")
+        self.assertEqual(job["person_id"], "boss:fixture-recruiter")
+        self.assertTrue(job["contact_loaded"])
+        self.assertEqual(result["send_review"]["ready"], ["boss:fixture-001"])
+        self.assertEqual(len(result["send_review"]["blocked"]), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -10,9 +10,11 @@ from pathlib import Path
 
 try:
     from .boss_adapter import dedupe_cards, load_detail_snapshot, load_dom_snapshot, parse_dom_snapshot, validate_detail
+    from .boss_send_adapter import load_contact_snapshot, validate_contact
     from .settings import OfferPilotSettings, check_send_preconditions
 except ImportError:  # direct execution from the scripts directory
     from boss_adapter import dedupe_cards, load_detail_snapshot, load_dom_snapshot, parse_dom_snapshot, validate_detail
+    from boss_send_adapter import load_contact_snapshot, validate_contact
     from settings import OfferPilotSettings, check_send_preconditions
 
 
@@ -47,18 +49,28 @@ def review_jobs(jobs):
     result = []
     for job in jobs:
         issues = [job["load_failed"]] if job.get("load_failed") else validate_detail(job)
+        if job.get("contact_loaded"):
+            issues.extend(validate_contact(job))
         result.append({"job_id": job.get("job_id", ""),
                        "label": " · ".join(part for part in (job.get("company"), job.get("title")) if part),
                        "issues": issues})
     return result
 
 
-def load_flow(cards_path, detail_paths, settings_path=None):
+def load_flow(cards_path, detail_paths, settings_path=None, contact_paths=None):
     cards_html = Path(cards_path).read_text(encoding="utf-8")
     scanned_cards = parse_dom_snapshot(cards_html, dedupe=False)
     cards = dedupe_cards(scanned_cards)
     details = [load_detail_snapshot(Path(path)) for path in detail_paths]
     result = join_cards_and_details(cards, details, scanned_cards=len(scanned_cards))
+    contacts = [load_contact_snapshot(Path(path)) for path in (contact_paths or [])]
+    contacts_by_id = {item.get("job_id"): item for item in contacts if item.get("job_id")}
+    for job in result["jobs"]:
+        contact = contacts_by_id.get(job.get("job_id"))
+        if contact:
+            job.update(contact)
+            job["contact_loaded"] = True
+    result["opened_contacts"] = len(contacts)
     result["job_review"] = review_jobs(result["jobs"])
     settings = OfferPilotSettings.from_dict(
         json.loads(Path(settings_path).read_text(encoding="utf-8")) if settings_path else {}
@@ -81,6 +93,8 @@ def render_text(result):
         f"扫描 {result['scanned_cards']} 张卡片，排重后 {result['deduped_cards']} 张，打开 {result['opened_details']} 个详情。",
         "发送前检查：",
     ]
+    if result.get("opened_contacts"):
+        lines.insert(1, f"读取 {result['opened_contacts']} 个联系页回执。")
     for item in result.get("job_review", []):
         if item["issues"]:
             lines.append(f"- {item['label'] or item['job_id']}：" + "、".join(item["issues"]))
@@ -104,7 +118,8 @@ if __name__ == "__main__":
     parser.add_argument("cards", type=Path)
     parser.add_argument("details", type=Path, nargs="+")
     parser.add_argument("--settings", type=Path)
+    parser.add_argument("--contacts", type=Path, nargs="*", help="联系页回执 fixture，可重复传入")
     parser.add_argument("--json", action="store_true", help="输出机器可读 JSON")
     args = parser.parse_args()
-    result = load_flow(args.cards, args.details, args.settings)
+    result = load_flow(args.cards, args.details, args.settings, args.contacts)
     print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else render_text(result))

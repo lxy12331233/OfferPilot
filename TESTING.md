@@ -52,6 +52,14 @@
 
 “可以进入确认”只表示页面字段和策略检查通过，不代表已经发送，也不跳过当前批次确认。
 
+联系页回执可以一起接入离线复核。它会覆盖同一岗位的联系人、历史沟通和自动招呼字段，缺少联系页时不会猜测：
+
+`powershell
+python -X utf8 -B -m skills.offerpilot.scripts.offline_flow fixtures/boss_job_list.html fixtures/boss_job_detail.html --settings fixtures/settings_send.example.json --contacts fixtures/boss_contact_page.html
+`
+
+联系页只保存虚构 fixture。真实页面的历史消息和自动招呼状态必须在联系窗口看到后再确认。
+
 离线适配器契约可以单独复核：
 
     python -B -X utf8 -m unittest test_boss_adapter.py
