@@ -1,0 +1,17 @@
+{
+  "source": "boss",
+  "page": 1,
+  "cards": [
+    {
+      "job_id": "boss:example-001",
+      "company": "示例公司",
+      "title": "AI产品实习生",
+      "city": "北京",
+      "salary": "200-300元/天",
+      "attendance": "每周4天",
+      "status": "new",
+      "person_hint": "招聘人甲",
+      "url": "https://example.com/job/001"
+    }
+  ]
+}

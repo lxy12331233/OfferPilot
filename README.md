@@ -134,3 +134,36 @@
 默认职责 35、技能 20、项目成果 20，剩余 25 分给岗位方向、地点、薪资和行业偏好。未设置的偏好不参与计算，权重按剩余总数换算。职责没有任何证据时不推荐，只有迁移经验时按半分计。分数用于比较候选，不能预测录用结果。旧输入仍可读取，补齐三类证据后再生成投递预览。
 
 草稿会单独检查中间的案例，保留固定介绍和出勤承诺。过于相似时提醒复核，不强迫换项目。脚本只能检查文字线索，个人事实和岗位相关性仍要对照原文。[查看规则与计时方法](skills/offerpilot/references/quality.md)
+## 三项升级
+
+### 浏览器适配层
+
+不同浏览器助手先把列表卡片和详情转换成统一字段，再交给 OfferPilot 判断。协议见 `skills/offerpilot/references/browser_adapter.md`，示例见 `browser_page.example.json`。
+
+需要直接读取 BOSS 直聘时，可使用 `skills/offerpilot/scripts/boss_adapter.py`。它使用独立的 Playwright 浏览器配置，读取岗位卡片和详情，不点击“立即沟通”。
+
+```powershell
+python -X utf8 skills/offerpilot/scripts/boss_adapter.py --limit 50 --output browser_page.json
+python -X utf8 skills/offerpilot/scripts/boss_adapter.py --details --detail-limit 10 --output browser_details.json
+```
+
+### 岗位池
+
+岗位池用于跨多次搜索保存岗位状态，避免重复核验。它只保存岗位标识和处理状态，不保存登录信息。示例命令：
+
+```powershell
+python -X utf8 skills/offerpilot/scripts/pool.py jobs.db ingest cards.json
+python -X utf8 skills/offerpilot/scripts/pool.py jobs.db next --limit 10
+```
+
+真实档案和数据库请放在仓库外。
+
+### 证据链视图
+
+对 `rank.py` 产生的 JSON 运行：
+
+```powershell
+python -X utf8 skills/offerpilot/scripts/evidence.py ranked.json
+```
+
+输出会逐条展示岗位要求、证据等级、事实依据和硬性条件判断，方便在生成招呼前人工复核。
