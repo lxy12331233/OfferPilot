@@ -2,7 +2,39 @@ import unittest
 from pathlib import Path
 from skills.offerpilot.scripts.boss_adapter import (
     normalize_card, dedupe_cards, load_dom_snapshot, load_detail_snapshot,
+    scan_page, open_details,
 )
+
+
+class _Locator:
+    def __init__(self, text=""):
+        self.text = text
+    def inner_text(self):
+        return self.text
+    def count(self):
+        return 0
+
+
+class _SecurityPage:
+    url = "https://www.zhipin.com/_security_check"
+    def locator(self, selector):
+        return _Locator("安全验证")
+
+
+class _FailedDetail:
+    def goto(self, *args, **kwargs):
+        raise RuntimeError("fixture load failed")
+    def close(self):
+        self.closed = True
+
+
+class _Context:
+    def new_page(self):
+        return _FailedDetail()
+
+
+class _PageWithFailedDetail:
+    context = _Context()
 
 class AdapterTest(unittest.TestCase):
     def test_normalize(self):
@@ -33,6 +65,15 @@ class AdapterTest(unittest.TestCase):
         self.assertTrue(detail["auto_greeting_enabled"])
         self.assertTrue(detail["auto_greeting_confirmed"])
         self.assertIn("虚构科技 AI 产品实习生", detail["raw_text"])
+
+    def test_security_page_stops_without_retry(self):
+        with self.assertRaises(RuntimeError):
+            scan_page(_SecurityPage())
+
+    def test_detail_load_failure_is_recorded_once(self):
+        result = open_details(_PageWithFailedDetail(), [{"job_id": "boss:fixture-001", "url": "https://example.invalid/job"}])
+        self.assertEqual(len(result), 1)
+        self.assertIn("load_failed", result[0])
 
 if __name__ == "__main__":
     unittest.main()

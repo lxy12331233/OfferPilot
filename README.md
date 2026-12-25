@@ -130,6 +130,12 @@
 
 提交前会检查暂存文件中的手机号、Cookie、授权头和带值的证件信息。真实岗位结果、浏览器资料、简历和私人台账应放在仓库外，忽略规则只防止误提交，不替代人工检查。
 
+可以用虚构 fixture 体验一遍完整的离线流程：
+
+    python -X utf8 -B -m skills.offerpilot.scripts.offline_flow fixtures/boss_job_list.html fixtures/boss_job_detail.html
+
+输出会显示扫描卡片、排重结果、详情数量和发送前检查结果。这个命令不会打开浏览器，也不会创建真实发送批次。
+
 
 ## 试用分级与自定义排序
 

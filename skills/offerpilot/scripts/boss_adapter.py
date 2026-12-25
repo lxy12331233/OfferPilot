@@ -41,11 +41,11 @@ class _SnapshotParser(HTMLParser):
             self.text = []
 
 
-def parse_dom_snapshot(html):
+def parse_dom_snapshot(html, dedupe=True):
     """Parse a recorded fixture without Playwright or a network connection."""
     parser = _SnapshotParser()
     parser.feed(html)
-    return dedupe_cards(parser.cards)
+    return dedupe_cards(parser.cards) if dedupe else parser.cards
 
 
 def load_dom_snapshot(path):
