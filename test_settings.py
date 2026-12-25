@@ -28,6 +28,8 @@ class SettingsTest(unittest.TestCase):
         result = check_send_preconditions(settings, {
             "auto_greeting_confirmed": True,
             "auto_greeting_enabled": True,
+            "history": False,
+            "continued": False,
             "observed_before": {"page_status": "blank"},
         })
         self.assertTrue(result["ready"])
@@ -38,6 +40,15 @@ class SettingsTest(unittest.TestCase):
             check_send_preconditions(settings, {
                 "auto_greeting_confirmed": True,
                 "risk": ["captcha"],
+            })
+
+    def test_unknown_conversation_state_blocks(self):
+        settings = OfferPilotSettings(permission_mode="send")
+        with self.assertRaises(ValueError):
+            check_send_preconditions(settings, {
+                "auto_greeting_confirmed": True,
+                "history": None,
+                "continued": False,
             })
 
 

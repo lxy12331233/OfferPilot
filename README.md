@@ -134,7 +134,7 @@
 
     python -X utf8 -B -m skills.offerpilot.scripts.offline_flow fixtures/boss_job_list.html fixtures/boss_job_detail.html
 
-输出会显示扫描卡片、排重结果、详情数量和发送前检查结果。这个命令不会打开浏览器，也不会创建真实发送批次。
+输出会用简短中文显示扫描卡片、排重结果、详情数量和发送前检查结果。需要机器可读格式时加上 `--json`。这个命令不会打开浏览器，也不会创建真实发送批次。
 
 
 ## 试用分级与自定义排序
@@ -185,6 +185,18 @@ python -X utf8 skills/offerpilot/scripts/pool.py jobs.db expire --source boss --
 ```
 
 真实档案和数据库请放在仓库外。
+
+### 回执记录
+
+发送结果应保存为包含 `status`、`job_id`、`person_id`、`message_hash` 和 `observed_at` 的本地 JSON，再写入仓库外台账：
+
+```powershell
+python -X utf8 skills/offerpilot/scripts/track.py PRIVATE_DB receipt PRIVATE_RECEIPT.json
+```
+
+命令会同时保存发送前后观测、风险信号和待核验信号。状态不清楚时使用 `unknown`，不要凭感觉改成已发送。
+
+设置示例见 `fixtures/settings_send.example.json`。发送模式只是允许进入发送前复核，仍需要当前批次的人工确认和页面状态核对。
 
 ### 证据链视图
 

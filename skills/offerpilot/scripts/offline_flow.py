@@ -56,10 +56,39 @@ def load_flow(cards_path, detail_paths, settings_path=None):
     return result
 
 
+def render_text(result):
+    friendly = {
+        "send permission is not enabled": "当前模式只读，尚未允许发送",
+        "auto greeting state is not confirmed": "自动招呼状态还没确认",
+        "automatic greeting is enabled": "平台自动招呼已开启",
+        "conversation state is not confirmed": "历史沟通状态还没核对",
+        "existing conversation blocks sending": "已有历史沟通，先不要重复联系",
+        "risk or verification signal requires manual review": "页面有风险信号，需要人工核对",
+        "page requires security or login verification": "页面需要安全验证或重新登录",
+    }
+    lines = [
+        f"扫描 {result['scanned_cards']} 张卡片，排重后 {result['deduped_cards']} 张，打开 {result['opened_details']} 个详情。",
+        "发送前检查：",
+    ]
+    ready = result["send_review"].get("ready", [])
+    blocked = result["send_review"].get("blocked", [])
+    if ready:
+        lines.append("- 可以进入确认：" + "、".join(ready))
+    if blocked:
+        for item in blocked:
+            reason = friendly.get(item["reason"], item["reason"])
+            lines.append(f"- 暂停 {item['job_id']}：{reason}")
+    if not ready and not blocked:
+        lines.append("- 没有可进入确认的岗位")
+    return "\n".join(lines)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Run an offline OfferPilot review")
     parser.add_argument("cards", type=Path)
     parser.add_argument("details", type=Path, nargs="+")
     parser.add_argument("--settings", type=Path)
+    parser.add_argument("--json", action="store_true", help="输出机器可读 JSON")
     args = parser.parse_args()
-    print(json.dumps(load_flow(args.cards, args.details, args.settings), ensure_ascii=False, indent=2))
+    result = load_flow(args.cards, args.details, args.settings)
+    print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else render_text(result))

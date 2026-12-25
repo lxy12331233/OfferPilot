@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 
-from skills.offerpilot.scripts.offline_flow import load_flow
+from skills.offerpilot.scripts.offline_flow import load_flow, render_text
 
 
 class OfflineFlowTest(unittest.TestCase):
@@ -17,6 +17,16 @@ class OfflineFlowTest(unittest.TestCase):
         self.assertEqual(result["jobs"][0]["duration"], "6个月")
         self.assertEqual(result["send_review"]["ready"], [])
         self.assertEqual(len(result["send_review"]["blocked"]), 2)
+
+    def test_text_summary_is_human_readable(self):
+        root = Path(__file__).parent
+        text = render_text(load_flow(
+            root / "fixtures" / "boss_job_list.html",
+            [root / "fixtures" / "boss_job_detail.html"],
+        ))
+        self.assertIn("扫描 3 张卡片", text)
+        self.assertIn("发送前检查", text)
+        self.assertIn("暂停 boss:fixture-001", text)
 
 
 if __name__ == "__main__":

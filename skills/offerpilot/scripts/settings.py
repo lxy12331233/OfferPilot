@@ -63,6 +63,8 @@ def check_send_preconditions(settings, observed: Mapping[str, Any]):
         raise ValueError("page requires security or login verification")
     if observed.get("auto_greeting_confirmed") is not True:
         raise ValueError("auto greeting state is not confirmed")
+    if observed.get("history") is not False or observed.get("continued") is not False:
+        raise ValueError("conversation state is not confirmed")
     if observed.get("history") or observed.get("continued"):
         raise ValueError("existing conversation blocks sending")
     if settings.auto_greeting_policy == "draft_only":

@@ -136,7 +136,7 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("path", type=Path)
     sub = cli.add_subparsers(dest="action", required=True)
-    for verb in ("check", "previous", "mark", "list", "preview", "approve", "claim", "cancel"):
+    for verb in ("check", "previous", "mark", "list", "preview", "approve", "claim", "receipt", "cancel"):
         parser = sub.add_parser(verb)
         if verb in ("check", "previous", "mark"):
             parser.add_argument("job")
@@ -151,7 +151,11 @@ if __name__ == "__main__":
         if verb in ("approve", "claim"):
             parser.add_argument("batch")
             parser.add_argument("numbers", type=int, nargs="+")
+        if verb == "receipt":
+            parser.add_argument("receipt", type=Path)
     args = vars(cli.parse_args())
     if "items" in args:
         args["items"] = json.loads(args["items"].read_text(encoding="utf-8-sig"))
+    if "receipt" in args and isinstance(args["receipt"], Path):
+        args["receipt"] = json.loads(args["receipt"].read_text(encoding="utf-8-sig"))
     print(json.dumps(run(**args), ensure_ascii=False))

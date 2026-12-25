@@ -1,0 +1,11 @@
+{
+  "status": "sent",
+  "job_id": "boss:fixture-002",
+  "person_id": "boss:fixture-recruiter-2",
+  "message_hash": "fixture-sent",
+  "observed_at": "2026-12-25T00:01:00Z",
+  "observed_before": {"history": false, "auto_greeting_enabled": false},
+  "observed_after": {"message_visible": true},
+  "risk": [],
+  "verify": []
+}

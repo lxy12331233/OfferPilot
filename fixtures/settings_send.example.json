@@ -1,0 +1,5 @@
+{
+  "permission_mode": "send",
+  "auto_greeting_policy": "default_plus_custom",
+  "platform_order": ["boss"]
+}
