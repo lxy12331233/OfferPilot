@@ -1,0 +1,2 @@
+#!/bin/sh
+python -B skills/offerpilot/scripts/privacy_guard.py

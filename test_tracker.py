@@ -2,7 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from skills.offerpilot.scripts.track import run
+from skills.offerpilot.scripts.track import run, normalize_receipt
 
 
 class LedgerTest(unittest.TestCase):
@@ -88,6 +88,33 @@ class LedgerTest(unittest.TestCase):
         with ThreadPoolExecutor(2) as pool:
             results = list(pool.map(self.reserve, ["a", "b"]))
         self.assertCountEqual(results, ["reserved", "blocked"])
+
+    def test_receipt_schema_has_before_after_and_signals(self):
+        receipt = normalize_receipt({
+            "status": "sent", "job_id": "boss:1", "person_id": "boss:p",
+            "message_hash": "abc", "observed_at": "2026-12-25T00:00:00Z",
+            "observed_before": {"history": False},
+            "observed_after": {"message_visible": True},
+            "risk": [], "verify": [],
+        })
+        self.assertEqual(receipt["observed_after"]["message_visible"], True)
+
+    def test_receipt_missing_identity_is_rejected(self):
+        with self.assertRaises(ValueError):
+            normalize_receipt({"status": "sent", "job_id": "boss:1"})
+
+    def test_receipt_is_saved_to_ledger(self):
+        self.reserve()
+        result = run(self.path, "receipt", receipt={
+            "status": "sent", "job_id": "a", "person_id": "x",
+            "message_hash": "abc", "observed_at": "2026-12-25T00:00:00Z",
+            "observed_before": {"history": False},
+            "observed_after": {"message_visible": True},
+            "risk": [], "verify": [],
+        })
+        self.assertEqual(result["status"], "sent")
+        row = run(self.path, "list")[0]
+        self.assertIn('message_visible', row['observed_after'])
 
 
 if __name__ == "__main__":

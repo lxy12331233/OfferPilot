@@ -1,10 +1,55 @@
 """Runnable BOSS browser adapter."""
 import argparse, json, re
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin
 
 BOSS_HOME = "https://www.zhipin.com/web/geek/jobs"
 CARD_SELECTORS = ("li.job-card-wrapper", "div.job-card-wrapper", "div.job-card-box", "a.job-card-left")
+
+
+class _SnapshotParser(HTMLParser):
+    """Read the small, recorded DOM contract used by offline tests."""
+    def __init__(self):
+        super().__init__()
+        self.cards = []
+        self.current = None
+        self.text = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if attrs.get("data-job-id"):
+            self.current = {"job_id": attrs["data-job-id"],
+                            "url": attrs.get("data-url", ""),
+                            "company": attrs.get("data-company", ""),
+                            "title": attrs.get("data-title", ""),
+                            "city": attrs.get("data-city", ""),
+                            "salary": attrs.get("data-salary", ""),
+                            "attendance": attrs.get("data-attendance", ""),
+                            "status": attrs.get("data-status", "new"),
+                            "person_hint": attrs.get("data-person", "")}
+            self.text = []
+
+    def handle_data(self, data):
+        if self.current is not None:
+            self.text.append(data)
+
+    def handle_endtag(self, tag):
+        if self.current is not None and tag in ("article", "li"):
+            self.cards.append(normalize_card(self.current))
+            self.current = None
+            self.text = []
+
+
+def parse_dom_snapshot(html):
+    """Parse a recorded fixture without Playwright or a network connection."""
+    parser = _SnapshotParser()
+    parser.feed(html)
+    return dedupe_cards(parser.cards)
+
+
+def load_dom_snapshot(path):
+    return parse_dom_snapshot(path.read_text(encoding="utf-8"))
 
 def clean(value):
     return re.sub(r"\s+", " ", value or "").strip()
@@ -30,6 +75,10 @@ def dedupe_cards(cards):
     return result
 
 def scan_page(page, limit=50):
+    current_url = page.url or ""
+    body_text = clean(page.locator("body").inner_text())
+    if "_security_check" in current_url or "安全验证" in body_text or "请完成验证" in body_text:
+        raise RuntimeError("BOSS 返回安全校验页。请在可见浏览器中完成登录或验证后再运行适配器。适配器不会绕过校验。")
     cards = []
     for selector in CARD_SELECTORS:
         locator = page.locator(selector)
@@ -42,6 +91,15 @@ def scan_page(page, limit=50):
                     href = urljoin("https://www.zhipin.com", href)
                 cards.append(normalize_card({"title": clean(node.inner_text()), "url": href, "status": "new"}))
             break
+    if not cards:
+        links = page.locator('a[href*="/job_detail/"]')
+        count = min(links.count(), limit)
+        for index in range(count):
+            node = links.nth(index)
+            href = node.get_attribute("href") or ""
+            if href.startswith("/"):
+                href = urljoin("https://www.zhipin.com", href)
+            cards.append(normalize_card({"title": clean(node.inner_text()), "url": href, "status": "new"}))
     return dedupe_cards(cards)
 
 def open_details(page, cards, limit=10):

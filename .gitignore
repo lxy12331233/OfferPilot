@@ -3,3 +3,12 @@
 __pycache__/
 .env*
 private/
+.boss-profile/
+*.sqlite
+*.db
+PRIVATE_*
+boss_ai_*.json
+boss_top5_greeting_drafts.md
+真实岗位/
+私人台账/
+OfferPilot_项目交接说明.md

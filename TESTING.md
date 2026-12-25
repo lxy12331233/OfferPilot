@@ -40,6 +40,30 @@
 
 第一条验证脚本，第二条的 warnings 应为空。真实浏览器和助手的理解能力仍需前两轮测试。
 
+当前基线为 86 项测试。测试范围包括设置非法值、发送前自动招呼阻断、回执字段校验与台账保存、虚构 DOM 快照解析、同平台岗位过期、证据来源锚点和提交前隐私扫描。所有测试都使用虚构输入或临时目录，不连接招聘网站。
+
+离线适配器契约可以单独复核：
+
+    python -B -X utf8 -m unittest test_boss_adapter.py
+
+它读取 `fixtures/boss_job_list.html`，应得到两个去重后的岗位，并保留招聘人线索和 `continued` 状态。这个 fixture 用来验证字段协议，不代表真实 BOSS 页面结构。
+
+隐私护栏可以单独复核：
+
+    python -B -X utf8 -m unittest test_privacy_guard.py
+
+启用提交前检查：
+
+    git config core.hooksPath .githooks
+
+检查只针对暂存文件。它是启发式拦截，提交前仍需确认没有真实简历、聊天记录、Cookie、登录参数或个人台账。
+
+岗位池过期测试只处理同一平台：
+
+    python -B -X utf8 -m unittest test_pool.py
+
+跨平台模糊去重仍不在本版本范围内。
+
 ## 4 · 硬条件与偏好对照
 
 在临时会话逐条给出下面的问题。不要给助手看预期答案。只用虚构数据，不联网，不读旧资料，不操作真实台账。

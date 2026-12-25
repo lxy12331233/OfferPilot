@@ -116,6 +116,20 @@
 
 在仓库根目录执行 python -B -m unittest discover。测试使用临时数据库。请把真实档案和台账保存在仓库外。自动化测试只覆盖本地逻辑，不验证实时网页或真实消息送达。
 
+本地自动化还包含以下安全检查。
+
+- `fixtures/boss_job_list.html` 是虚构 DOM 快照，适配器可以在不登录、不联网时读取它
+- `skills/offerpilot/scripts/settings.py` 统一管理只读、草稿、待确认和发送权限，以及自动招呼策略和平台顺序
+- `skills/offerpilot/scripts/track.py` 校验并保存发送前后观测、风险信号和待核验信号
+- `skills/offerpilot/scripts/pool.py` 记录 `last_seen_utc`，可按平台和时间将旧岗位标为 `expired`
+- `skills/offerpilot/scripts/evidence.py` 支持用 `source_id` 和 `anchor` 回溯 JD 片段或已确认经历来源
+
+启用提交前隐私检查时，在仓库根目录执行：
+
+    git config core.hooksPath .githooks
+
+提交前会检查暂存文件中的手机号、Cookie、授权头和带值的证件信息。真实岗位结果、浏览器资料、简历和私人台账应放在仓库外，忽略规则只防止误提交，不替代人工检查。
+
 
 ## 试用分级与自定义排序
 
@@ -142,6 +156,8 @@
 
 需要直接读取 BOSS 直聘时，可使用 `skills/offerpilot/scripts/boss_adapter.py`。它使用独立的 Playwright 浏览器配置，读取岗位卡片和详情，不点击“立即沟通”。
 
+适配器遇到安全校验、验证码或登录失效会停止。发送相关页面回执必须先经过 `settings.py` 的发送前检查，未确认自动招呼状态时不能继续。
+
 ```powershell
 python -X utf8 skills/offerpilot/scripts/boss_adapter.py --limit 50 --output browser_page.json
 python -X utf8 skills/offerpilot/scripts/boss_adapter.py --details --detail-limit 10 --output browser_details.json
@@ -156,6 +172,12 @@ python -X utf8 skills/offerpilot/scripts/pool.py jobs.db ingest cards.json
 python -X utf8 skills/offerpilot/scripts/pool.py jobs.db next --limit 10
 ```
 
+同一平台的旧岗位可以按最后观测时间处理为过期状态。示例调用使用虚构数据库：
+
+```powershell
+python -X utf8 skills/offerpilot/scripts/pool.py jobs.db expire --source boss --before "2026-12-01 00:00:00"
+```
+
 真实档案和数据库请放在仓库外。
 
 ### 证据链视图
@@ -167,3 +189,11 @@ python -X utf8 skills/offerpilot/scripts/evidence.py ranked.json
 ```
 
 输出会逐条展示岗位要求、证据等级、事实依据和硬性条件判断，方便在生成招呼前人工复核。
+
+证据依据可以写成旧版文字，也可以写成带来源的对象：
+
+```json
+{"text": "完成离线测试", "source_id": "experience:offerpilot", "anchor": "project-result"}
+```
+
+输出会保留来源编号和片段锚点，便于回到原始 JD 或用户确认过的经历记录核对。

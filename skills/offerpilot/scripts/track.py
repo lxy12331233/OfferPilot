@@ -6,14 +6,36 @@ import json
 import sqlite3
 from pathlib import Path
 
-STATES = ("default_only", "previous", "unknown", "failed", "sent", "delivered", "read")
+STATES = ("default_only", "previous", "unknown", "failed", "blocked", "sent", "delivered", "read")
 NEXT = {
     "reserved": STATES,
     "unknown": STATES,
     "sent": ("delivered", "read", "failed"),
     "delivered": ("read",),
     "failed": ("sent", "delivered", "read"),
+    "blocked": (),
 }
+
+RECEIPT_STATES = {"sent", "delivered", "read", "default_only", "blocked", "failed", "unknown"}
+
+
+def normalize_receipt(receipt):
+    """Validate the platform-independent observation returned after an action."""
+    if not isinstance(receipt, dict):
+        raise ValueError("receipt must be an object")
+    required = ("status", "job_id", "person_id", "message_hash", "observed_at")
+    if any(not isinstance(receipt.get(k), str) or not receipt[k].strip() for k in required):
+        raise ValueError("receipt is missing required fields")
+    if receipt["status"] not in RECEIPT_STATES:
+        raise ValueError("invalid receipt status")
+    for field in ("observed_before", "observed_after"):
+        if field in receipt and not isinstance(receipt[field], dict):
+            raise ValueError(field + " must be an object")
+    for field in ("risk", "verify"):
+        if field in receipt and not isinstance(receipt[field], list):
+            raise ValueError(field + " must be a list")
+    return {**receipt, "risk": list(receipt.get("risk", [])),
+            "verify": list(receipt.get("verify", []))}
 
 
 def batch_action(db, action, items, batch, numbers):
@@ -47,7 +69,7 @@ def batch_action(db, action, items, batch, numbers):
 
 
 def run(path, action, job=None, person=None, label=None, state=None,
-        items=None, batch=None, numbers=None):
+        items=None, batch=None, numbers=None, receipt=None):
     db = sqlite3.connect(path, timeout=8)
     db.row_factory = sqlite3.Row
     try:
@@ -55,7 +77,12 @@ def run(path, action, job=None, person=None, label=None, state=None,
             db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS contacts(
                 job TEXT PRIMARY KEY, person TEXT UNIQUE NOT NULL, label TEXT,
-                state TEXT NOT NULL, updated_utc TEXT DEFAULT CURRENT_TIMESTAMP)""")
+                state TEXT NOT NULL, updated_utc TEXT DEFAULT CURRENT_TIMESTAMP,
+                observed_before TEXT, observed_after TEXT, risk TEXT, verify TEXT)""")
+            columns = {row[1] for row in db.execute("PRAGMA table_info(contacts)")}
+            for name in ("observed_before", "observed_after", "risk", "verify"):
+                if name not in columns:
+                    db.execute(f"ALTER TABLE contacts ADD COLUMN {name} TEXT")
             if action == "cancel":
                 db.execute("DROP TABLE IF EXISTS review")
                 return {"status": "cancelled"}
@@ -66,6 +93,18 @@ def run(path, action, job=None, person=None, label=None, state=None,
                 job, person, label = result["job"], result["person"], result["label"]
             if action == "list":
                 return [dict(r) for r in db.execute("SELECT * FROM contacts ORDER BY rowid")]
+            if action == "receipt":
+                checked = normalize_receipt(receipt)
+                job_key = checked["job_id"].strip().casefold()
+                cur = db.execute("""UPDATE contacts SET state=?, updated_utc=CURRENT_TIMESTAMP,
+                    observed_before=?, observed_after=?, risk=?, verify=? WHERE job=?""",
+                    (checked["status"], json.dumps(checked.get("observed_before", {}), ensure_ascii=False),
+                     json.dumps(checked.get("observed_after", {}), ensure_ascii=False),
+                     json.dumps(checked["risk"], ensure_ascii=False),
+                     json.dumps(checked["verify"], ensure_ascii=False), job_key))
+                if cur.rowcount != 1:
+                    raise ValueError("Missing job")
+                return {"status": checked["status"], "job": job_key}
             job = job.strip().casefold()
             if not job:
                 raise ValueError("Missing job")
