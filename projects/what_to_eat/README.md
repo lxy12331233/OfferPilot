@@ -2,6 +2,8 @@
 
 一个可以分享的像素风随机抽取网页。用户可以使用常见推荐，也可以输入自己的食物清单。
 
+在线预览：<https://raw.githack.com/lxy12331233/OfferPilot/main/projects/what_to_eat/index.html>
+
 ## 功能
 
 - 常见推荐、我的选项和混合抽取三种模式
