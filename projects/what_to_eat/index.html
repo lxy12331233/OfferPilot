@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="今天吃什么，交给小像素厨师来决定。" />
+  <title>今天吃什么</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">PIXEL KITCHEN · DAILY PICK</p>
+        <h1>今天吃什么</h1>
+        <p class="hero-subtitle">把选择困难交给小像素厨师。</p>
+      </div>
+      <div class="chef-wrap" aria-label="像素小厨师" role="img">
+        <div class="chef-hat"></div>
+        <div class="chef-face"><span></span><span></span></div>
+        <div class="chef-body"></div>
+      </div>
+    </header>
+
+    <section class="control-panel" aria-labelledby="control-title">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">STEP 01</p>
+          <h2 id="control-title">先准备候选菜单</h2>
+        </div>
+        <button class="text-button" id="reset-round" type="button">重置本轮</button>
+      </div>
+
+      <div class="source-tabs" role="tablist" aria-label="候选来源">
+        <button class="source-tab is-active" data-source="common" type="button">常见推荐</button>
+        <button class="source-tab" data-source="custom" type="button">我的选项</button>
+        <button class="source-tab" data-source="mix" type="button">混合抽取</button>
+      </div>
+
+      <div class="custom-entry" id="custom-entry" hidden>
+        <label for="food-input">添加你想吃的东西</label>
+        <textarea id="food-input" rows="3" placeholder="一行一个，也可以用逗号分隔，例如：牛肉面，盖饭，沙拉"></textarea>
+        <div class="entry-actions">
+          <button class="button button-dark" id="add-foods" type="button">加入我的菜单</button>
+          <button class="button button-light" id="clear-custom" type="button">清空我的菜单</button>
+        </div>
+        <p class="hint" id="custom-hint">自定义菜单只保存在当前浏览器中。</p>
+      </div>
+
+      <div class="filter-row">
+        <label for="category-filter">筛选分类</label>
+        <select id="category-filter">
+          <option value="全部">全部</option>
+          <option value="米饭">米饭</option>
+          <option value="面食">面食</option>
+          <option value="快餐">快餐</option>
+          <option value="小吃">小吃</option>
+          <option value="火锅烧烤">火锅烧烤</option>
+          <option value="清淡">清淡</option>
+          <option value="饮品甜点">饮品甜点</option>
+        </select>
+      </div>
+
+      <div class="menu-preview" id="menu-preview" aria-live="polite"></div>
+    </section>
+
+    <section class="draw-panel" aria-labelledby="draw-title">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">STEP 02</p>
+          <h2 id="draw-title">让小厨师来决定</h2>
+        </div>
+        <span class="pool-count" id="pool-count">候选 0 个</span>
+      </div>
+
+      <div class="result-card" id="result-card">
+        <div class="result-image-wrap"><img id="result-image" src="assets/noodles.svg" alt="等待抽取" /></div>
+        <div class="result-copy">
+          <p class="result-label" id="result-label">今天的答案会出现在这里</p>
+          <h3 id="result-name">准备好了吗</h3>
+          <p id="result-tip">先选一个菜单来源，再点击下面的按钮。</p>
+        </div>
+      </div>
+
+      <button class="draw-button" id="draw-food" type="button">
+        <span class="draw-button-icon">✦</span>
+        <span>开始抽取</span>
+      </button>
+      <div class="draw-actions" id="draw-actions" hidden>
+        <button class="button button-dark" id="accept-result" type="button">就吃这个</button>
+        <button class="button button-light" id="reroll-result" type="button">再抽一次</button>
+        <button class="button button-light" id="skip-result" type="button">不想吃这个</button>
+      </div>
+      <p class="status-line" id="status-line" role="status"></p>
+    </section>
+
+    <section class="history-panel" aria-labelledby="history-title">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">RECENT PICKS</p>
+          <h2 id="history-title">最近抽到的结果</h2>
+        </div>
+        <button class="text-button" id="clear-history" type="button">清空记录</button>
+      </div>
+      <div class="history-list" id="history-list"></div>
+    </section>
+
+    <footer class="footer-note">小提示：每一轮抽取不会重复，抽完全部候选后会自动重新开始。</footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
+
