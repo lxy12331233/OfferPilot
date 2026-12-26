@@ -11,6 +11,7 @@
 - 用于启动和测试的示例订单数据
 - 公开 Olist 数据的下载说明
 - 后续 14 天和 21 天的交付路线
+- 实习投递材料包，包含三种岗位版本和投递安排
 
 ## 为什么做这个项目
 
@@ -53,12 +54,13 @@ enterprise_ops_ai/
 │  ├─ demo_script.md
 │  ├─ video_shot_list.md
 │  ├─ video_recording_guide.md
-│  └─ screenshot_checklist.md
+│  ├─ screenshot_checklist.md
 │  ├─ interview_questions.md
 │  ├─ metric_dictionary.md
 │  ├─ mock_interview_rubric.md
 │  ├─ prd.md
 │  ├─ resume_versions.md
+│  ├─ internship_application_pack.md
 │  ├─ retention_assumptions.md
 │  └─ seller_operations.md
 ├─ eval/
@@ -86,8 +88,8 @@ enterprise_ops_ai/
    ├─ filters.py
    ├─ metrics.py
    ├─ operations.py
-   ├─ seller_ops.py
-   └─ retention.py
+   ├─ retention.py
+   └─ seller_ops.py
 ```
 
 ## 数据说明
@@ -124,3 +126,7 @@ enterprise_ops_ai/
 ## 个人贡献
 
 本项目由一人完成。个人负责问题定义、数据处理、指标设计、页面实现、评测和项目表达。
+
+## 实习投递材料
+
+[实习投递材料包](docs/internship_application_pack.md)
