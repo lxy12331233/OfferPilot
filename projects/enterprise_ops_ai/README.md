@@ -61,6 +61,7 @@ enterprise_ops_ai/
 │  ├─ prd.md
 │  ├─ resume_versions.md
 │  ├─ internship_application_pack.md
+│  ├─ one_page_resume_template.md
 │  ├─ retention_assumptions.md
 │  └─ seller_operations.md
 ├─ eval/
@@ -129,4 +130,5 @@ enterprise_ops_ai/
 
 ## 实习投递材料
 
-[实习投递材料包](docs/internship_application_pack.md)
+- [实习投递材料包](docs/internship_application_pack.md)
+- [一页简历模板](docs/one_page_resume_template.md)
