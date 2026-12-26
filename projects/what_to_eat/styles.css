@@ -26,7 +26,7 @@ body {
 }
 
 button, textarea, select { font: inherit; }
-button { cursor: pointer; }
+button { cursor: pointer; }\n[hidden] { display: none !important; }
 
 .app-shell { width: min(960px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 48px; }
 
