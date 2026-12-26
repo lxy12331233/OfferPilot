@@ -27,6 +27,7 @@ def test_required_controls_are_present_and_bound():
         "reroll-result",
         "accept-result",
         "skip-result",
+        "like-result",
         "reset-round",
         "clear-history",
     }
