@@ -2,7 +2,7 @@
 
 一个可以分享的像素风随机抽取网页。用户可以使用常见推荐，也可以输入自己的食物清单。
 
-在线预览：<https://raw.githack.com/lxy12331233/OfferPilot/main/projects/what_to_eat/index.html>
+在线预览：<https://raw.githack.com/lxy12331233/OfferPilot/e7f6c872d1a42ba39c453faed59979c74f808942/projects/what_to_eat/index.html>
 
 ## 功能
 
