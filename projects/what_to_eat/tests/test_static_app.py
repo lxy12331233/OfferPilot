@@ -61,6 +61,11 @@ def test_core_behavior_strings_are_present():
         assert marker in haystack
 
 
+def test_like_state_is_persisted_and_toggle_is_bound():
+    for marker in ("likes", "likedResults", "likeCount", "已赞", "已取消点赞", "收到你的点赞了"):
+        assert marker in JS
+
+
 def test_sensitive_text_is_escaped_before_inner_html():
     assert "function escapeHtml" in JS
     assert "escapeHtml(item.name)" in JS
