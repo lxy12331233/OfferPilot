@@ -80,6 +80,14 @@
           <h3 id="result-name">准备好了吗</h3>
           <p id="result-tip">先选一个菜单来源，再点击下面的按钮。</p>
           <p class="banter" id="banter-text">先抽一次，看看今天的命运。</p>
+          <div class="like-row" aria-label="点赞当前结果">
+            <button class="like-button" id="like-result" type="button" aria-pressed="false" disabled>
+              <svg class="like-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v10H4V10h3Zm2 10h7.4a2 2 0 0 0 1.94-1.5l1.45-5.8A2 2 0 0 0 17.85 10H14l.58-3.48A2.1 2.1 0 0 0 12.5 4.1L9 10v10Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+              <span id="like-label">赞一下</span>
+            </button>
+            <span class="like-count" id="like-count">0 次点赞</span>
+          </div>
+          <p class="like-hint">点赞记录只保存在当前浏览器。</p>
         </div>
       </div>
 
