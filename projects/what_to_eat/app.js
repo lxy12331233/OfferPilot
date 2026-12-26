@@ -22,8 +22,47 @@ const FOOD_ITEMS = [
   ["bubble-tea", "奶茶", "饮品甜点", "bubble-tea", "把饮品当作今天的小奖励。"],
   ["cake", "蛋糕", "饮品甜点", "dessert", "今天值得留一块甜甜的空间。"],
   ["fruit", "水果拼盘", "饮品甜点", "fruit", "清清爽爽地结束今天的选择。"],
-  ["ice-cream", "冰淇淋", "饮品甜点", "dessert", "天气和心情都允许的话，来点冰凉的。"]
+  ["ice-cream", "冰淇淋", "饮品甜点", "dessert", "天气和心情都允许的话，来点冰凉的。"],
+  ["pork-rice", "卤肉饭", "米饭", "rice", "卤汁一浇，米饭立刻有了主角光环。"],
+  ["claypot-rice", "煲仔饭", "米饭", "rice", "锅巴已经在向你发出邀请。"],
+  ["roast-duck-rice", "烧鸭饭", "米饭", "rice", "脆皮和米饭今天达成合作。"],
+  ["beef-rice", "牛肉饭", "米饭", "rice", "今天需要一份认真负责的饱腹感。"],
+  ["rice-noodles", "过桥米线", "面食", "noodles", "汤底先到，配料随后，仪式感上线。"],
+  ["luosifen", "螺蛳粉", "面食", "noodles", "闻起来很有态度，吃起来更有态度。"],
+  ["cold-noodles", "冷面", "面食", "noodles", "清清凉凉，适合给脑子降个温。"],
+  ["chongqing-noodles", "重庆小面", "面食", "noodles", "红油一拌，选择困难暂时退场。"],
+  ["ramen", "日式拉面", "面食", "noodles", "今天也可以把自己安排进漫画里。"],
+  ["xiaolongbao", "小笼包", "小吃", "dumpling", "小心烫，快乐很快就会冒出来。"],
+  ["shengjian", "生煎包", "小吃", "dumpling", "底部脆脆的，心情也跟着脆亮。"],
+  ["guotie", "锅贴", "小吃", "dumpling", "今天的锅气已经到位。"],
+  ["jianbing", "鸡蛋灌饼", "小吃", "sandwich", "一张饼，装下今天的大部分心事。"],
+  ["roujiamo", "肉夹馍", "小吃", "sandwich", "碳水和肉的握手项目。"],
+  ["guan-dong-zhu", "关东煮", "小吃", "hotpot", "一个个挑，像在给晚餐做选秀。"],
+  ["pizza", "披萨", "快餐", "sandwich", "芝士拉丝可以暂时解决很多问题。"],
+  ["hotdog", "热狗", "快餐", "sandwich", "简单直接，今天不想开会。"],
+  ["chicken-roll", "鸡肉卷", "快餐", "sandwich", "卷起来吃，烦恼也卷走一点。"],
+  ["chicken-cutlet", "鸡排", "快餐", "fried-chicken", "外脆里嫩，属于很会鼓励人的食物。"],
+  ["grilled-fish", "烤鱼", "火锅烧烤", "barbecue", "今天的鱼负责把饭桌气氛烤热。"],
+  ["skewers", "烤串", "火锅烧烤", "barbecue", "一串不够，那就把选择权交给下一串。"],
+  ["bibimbap", "石锅拌饭", "米饭", "rice", "拌一拌，今天的烦恼也许就均匀了。"],
+  ["sushi", "寿司", "清淡", "rice", "小份多样，适合想每样都尝一点。"],
+  ["poke", "牛油果拌饭", "清淡", "salad", "清爽但有内容，像一份靠谱的简历。"],
+  ["sandwich-tuna", "金枪鱼三明治", "清淡", "sandwich", "不想吃太重，就让面包先出场。"],
+  ["yogurt", "酸奶水果杯", "饮品甜点", "fruit", "轻轻松松给今天加一点甜。"],
+  ["lemon-tea", "柠檬茶", "饮品甜点", "bubble-tea", "酸甜一下，脑子会重新开机。"],
+  ["red-bean-cake", "红豆饼", "饮品甜点", "dessert", "小小一块，足够让下午变得有盼头。"],
+  ["soy-milk", "豆浆油条", "小吃", "porridge", "早餐也可以在任何时间登场。"]
 ].map(([id, name, category, icon, tip]) => ({ id, name, category, icon, tip, source: "common" }));
+
+const BANTER_LINES = [
+  "这次是随机的，真的。",
+  "你已经开始研究随机数了。",
+  "要不我直接把菜单摊开给你？",
+  "你其实在开始抽的时候就知道吃什么了。",
+  "菜单没变，犹豫变长了。",
+  "再抽下去，晚饭要变成夜宵了。",
+  "小厨师建议，先吃饭，再思考人生。"
+];
 
 const state = loadState();
 
@@ -37,10 +76,11 @@ function loadState() {
       excluded: Array.isArray(saved.excluded) ? saved.excluded : [],
       used: Array.isArray(saved.used) ? saved.used : [],
       history: Array.isArray(saved.history) ? saved.history.slice(0, 8) : [],
-      result: saved.result || null
+      result: saved.result || null,
+      drawCount: Number.isInteger(saved.drawCount) ? saved.drawCount : 0
     };
   } catch {
-    return { source: "common", category: "全部", customFoods: [], excluded: [], used: [], history: [], result: null };
+    return { source: "common", category: "全部", customFoods: [], excluded: [], used: [], history: [], result: null, drawCount: 0 };
   }
 }
 
@@ -71,6 +111,7 @@ function candidateItems() {
 }
 
 function iconPath(item) { return `assets/${item.icon}.svg`; }
+function getBanter(count) { return count > 0 ? BANTER_LINES[Math.min(count - 1, BANTER_LINES.length - 1)] : "先抽一次，看看今天的命运。"; }
 
 function renderMenuPreview() {
   const container = document.querySelector("#menu-preview");
@@ -113,6 +154,7 @@ function renderResult() {
   document.querySelector("#result-label").textContent = result ? "今天的答案是" : "今天的答案会出现在这里";
   document.querySelector("#result-name").textContent = result ? result.name : "准备好了吗";
   document.querySelector("#result-tip").textContent = result ? result.tip : "先选一个菜单来源，再点击下面的按钮。";
+  document.querySelector("#banter-text").textContent = getBanter(state.drawCount);
   document.querySelector("#draw-actions").hidden = !result;
 }
 
@@ -120,6 +162,7 @@ function renderAll() {
   document.querySelectorAll(".source-tab").forEach(button => button.classList.toggle("is-active", button.dataset.source === state.source));
   document.querySelector("#category-filter").value = state.category;
   document.querySelector("#custom-entry").hidden = state.source === "common";
+  document.querySelector("#draw-count").textContent = `第 ${state.drawCount} 次抽取`;
   renderMenuPreview(); renderHistory(); renderResult(); saveState();
 }
 
@@ -131,6 +174,7 @@ function drawFood() {
   const selected = available[Math.floor(Math.random() * available.length)];
   state.used.push(selected.id);
   state.result = selected;
+  state.drawCount += 1;
   state.history = [selected, ...state.history.filter(item => item.id !== selected.id)].slice(0, 8);
   saveState(); return selected;
 }
@@ -174,7 +218,7 @@ document.querySelector("#draw-food").addEventListener("click", animateDraw);
 document.querySelector("#reroll-result").addEventListener("click", animateDraw);
 document.querySelector("#accept-result").addEventListener("click", () => setStatus("决定好了，祝你吃得开心。", false));
 document.querySelector("#skip-result").addEventListener("click", () => { if (state.result) state.excluded = [...new Set([...state.excluded, state.result.id])]; state.result = null; saveState(); renderAll(); setStatus("这个选项已从当前菜单移除。", false); });
-document.querySelector("#reset-round").addEventListener("click", () => { state.used = []; state.excluded = []; state.result = null; renderAll(); setStatus("本轮已经重新开始。", false); });
+document.querySelector("#reset-round").addEventListener("click", () => { state.used = []; state.excluded = []; state.result = null; state.drawCount = 0; renderAll(); setStatus("本轮已经重新开始。", false); });
 document.querySelector("#clear-history").addEventListener("click", () => { state.history = []; saveState(); renderHistory(); setStatus("抽取记录已清空。", false); });
 
 renderAll();
