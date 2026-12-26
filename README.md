@@ -238,3 +238,11 @@ python -X utf8 skills/offerpilot/scripts/evidence.py ranked.json
 - [截图清单](projects/enterprise_ops_ai/docs/screenshot_checklist.md)
 - [两页项目报告](projects/enterprise_ops_ai/reports/two_page_report.md)
 - [最终检查清单](projects/enterprise_ops_ai/reports/final_checklist.md)
+
+
+## 像素风小软件：今天吃什么
+
+这是一个可以分享的静态网页，支持常见推荐、自定义菜单、混合抽取、分类筛选、抽取历史和像素风食物图。
+
+- [打开项目目录](projects/what_to_eat/)
+- [使用说明](projects/what_to_eat/README.md)
