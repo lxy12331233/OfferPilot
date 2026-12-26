@@ -77,10 +77,12 @@ function loadState() {
       used: Array.isArray(saved.used) ? saved.used : [],
       history: Array.isArray(saved.history) ? saved.history.slice(0, 8) : [],
       result: saved.result || null,
-      drawCount: Number.isInteger(saved.drawCount) ? saved.drawCount : 0
+      drawCount: Number.isInteger(saved.drawCount) ? saved.drawCount : 0,
+      likes: saved.likes && typeof saved.likes === "object" && !Array.isArray(saved.likes) ? saved.likes : {},
+      likedResults: Array.isArray(saved.likedResults) ? saved.likedResults : []
     };
   } catch {
-    return { source: "common", category: "全部", customFoods: [], excluded: [], used: [], history: [], result: null, drawCount: 0 };
+    return { source: "common", category: "全部", customFoods: [], excluded: [], used: [], history: [], result: null, drawCount: 0, likes: {}, likedResults: [] };
   }
 }
 
@@ -112,6 +114,8 @@ function candidateItems() {
 
 function iconPath(item) { return `assets/${item.icon}.svg`; }
 function getBanter(count) { return count > 0 ? BANTER_LINES[Math.min(count - 1, BANTER_LINES.length - 1)] : "先抽一次，看看今天的命运。"; }
+function likeCount(item) { return item ? Number(state.likes[item.id]) || 0 : 0; }
+function hasLiked(item) { return Boolean(item && state.likedResults.includes(item.id)); }
 
 function renderMenuPreview() {
   const container = document.querySelector("#menu-preview");
@@ -156,6 +160,12 @@ function renderResult() {
   document.querySelector("#result-tip").textContent = result ? result.tip : "先选一个菜单来源，再点击下面的按钮。";
   document.querySelector("#banter-text").textContent = getBanter(state.drawCount);
   document.querySelector("#draw-actions").hidden = !result;
+  const likeButton = document.querySelector("#like-result");
+  likeButton.disabled = !result;
+  likeButton.classList.toggle("is-liked", hasLiked(result));
+  likeButton.setAttribute("aria-pressed", String(hasLiked(result)));
+  document.querySelector("#like-label").textContent = hasLiked(result) ? "已赞" : "赞一下";
+  document.querySelector("#like-count").textContent = `${likeCount(result)} 次点赞`;
 }
 
 function renderAll() {
@@ -216,6 +226,20 @@ document.querySelector("#add-foods").addEventListener("click", () => {
 document.querySelector("#clear-custom").addEventListener("click", () => { state.customFoods = []; state.used = []; renderAll(); setStatus("自定义菜单已经清空。", false); });
 document.querySelector("#draw-food").addEventListener("click", animateDraw);
 document.querySelector("#reroll-result").addEventListener("click", animateDraw);
+document.querySelector("#like-result").addEventListener("click", () => {
+  if (!state.result) return;
+  const id = state.result.id;
+  if (hasLiked(state.result)) {
+    state.likedResults = state.likedResults.filter(itemId => itemId !== id);
+    state.likes[id] = Math.max(0, likeCount(state.result) - 1);
+    setStatus("已取消点赞。", false);
+  } else {
+    state.likedResults = [...state.likedResults, id];
+    state.likes[id] = likeCount(state.result) + 1;
+    setStatus("收到你的点赞了。", false);
+  }
+  saveState(); renderResult();
+});
 document.querySelector("#accept-result").addEventListener("click", () => setStatus("决定好了，祝你吃得开心。", false));
 document.querySelector("#skip-result").addEventListener("click", () => { if (state.result) state.excluded = [...new Set([...state.excluded, state.result.id])]; state.result = null; saveState(); renderAll(); setStatus("这个选项已从当前菜单移除。", false); });
 document.querySelector("#reset-round").addEventListener("click", () => { state.used = []; state.excluded = []; state.result = null; state.drawCount = 0; renderAll(); setStatus("本轮已经重新开始。", false); });
