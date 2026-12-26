@@ -228,3 +228,13 @@ python -X utf8 skills/offerpilot/scripts/evidence.py ranked.json
 ```
 
 输出会保留来源编号和片段锚点，便于回到原始 JD 或用户确认过的经历记录核对。
+
+
+## ABI 企业经营数据智能体项目
+
+本仓库的独立目录中还包含一个面向 ABI 方向的企业经营数据智能体项目，使用 Python 和 Olist 公开数据完成经营概览、异常解释、客户分层、留存风险情景、受控问答和自动评测。
+
+- [项目说明](projects/enterprise_ops_ai/README.md)
+- [截图清单](projects/enterprise_ops_ai/docs/screenshot_checklist.md)
+- [两页项目报告](projects/enterprise_ops_ai/reports/two_page_report.md)
+- [最终检查清单](projects/enterprise_ops_ai/reports/final_checklist.md)
